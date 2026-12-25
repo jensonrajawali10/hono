@@ -85,6 +85,41 @@ describe('Resolve trailing slash', () => {
       expect(loc.pathname).toBe('/the/example/endpoint/without/trailing/slash')
       expect(loc.searchParams.get('exampleParam')).toBe('1')
     })
+
+    it('should strip multiple trailing slashes in a single redirect', async () => {
+      for (const path of ['/foo//', '/foo///']) {
+        const resp = await app.request(path)
+        const loc = new URL(resp.headers.get('location')!)
+
+        expect(resp.status).toBe(301)
+        expect(loc.pathname).toBe('/foo')
+      }
+    })
+
+    it('should preserve query parameters when stripping multiple trailing slashes', async () => {
+      const resp = await app.request('/foo///?a=1')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/foo')
+      expect(loc.searchParams.get('a')).toBe('1')
+    })
+
+    it('should redirect a path of only slashes to the root', async () => {
+      const resp = await app.request('http://localhost///')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/')
+    })
+
+    it('should strip multiple trailing slashes for HEAD requests', async () => {
+      const resp = await app.request('/foo///', { method: 'HEAD' })
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/foo')
+    })
   })
 
   describe('trimTrailingSlash middleware with alwaysRedirect option', () => {
@@ -149,6 +184,41 @@ describe('Resolve trailing slash', () => {
       const loc = new URL(resp.headers.get('location')!)
 
       expect(resp).not.toBeNull()
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/my-path/something')
+    })
+
+    it('should strip multiple trailing slashes in a single redirect', async () => {
+      for (const path of ['/foo//', '/foo///']) {
+        const resp = await app.request(path)
+        const loc = new URL(resp.headers.get('location')!)
+
+        expect(resp.status).toBe(301)
+        expect(loc.pathname).toBe('/foo')
+      }
+    })
+
+    it('should preserve query parameters when stripping multiple trailing slashes', async () => {
+      const resp = await app.request('/foo///?a=1')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/foo')
+      expect(loc.searchParams.get('a')).toBe('1')
+    })
+
+    it('should redirect a path of only slashes to the root', async () => {
+      const resp = await app.request('http://localhost///')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/')
+    })
+
+    it('should strip multiple trailing slashes for HEAD requests', async () => {
+      const resp = await app.request('/my-path/something///', { method: 'HEAD' })
+      const loc = new URL(resp.headers.get('location')!)
+
       expect(resp.status).toBe(301)
       expect(loc.pathname).toBe('/my-path/something')
     })
